@@ -2,7 +2,7 @@
 // Copies game/ and screenshots/ into the output directory and writes
 // /output/dossier.json with buildDossier from vendor/makefun-game.ts.
 // Runs twice in the grader; both runs write identical bytes.
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -11,7 +11,11 @@ const repoRoot = dirname(fileURLToPath(import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
 // Start from a clean output directory so a second run matches the first.
-if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
+// The output directory itself is a mount owned by root on the grader:
+// never remove it, only the entries inside it.
+if (existsSync(outDir)) {
+  for (const entry of readdirSync(outDir)) rmSync(join(outDir, entry), { recursive: true, force: true });
+}
 mkdirSync(outDir, { recursive: true });
 
 cpSync(join(repoRoot, 'game'), join(outDir, 'game'), { recursive: true });
